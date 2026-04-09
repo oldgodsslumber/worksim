@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Open for Business</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --surface2: #0f3460;
+    --accent: #e94560;
+    --gold: #f5c518;
+    --green: #4ecca3;
+    --text: #eee;
+    --muted: #8899aa;
+    --radius: 10px;
+    --crisis: #e94560;
+    --setback: #e07c24;
+    --complication: #c4a35a;
+    --routine: #8899aa;
+    --brightspot: #4ecca3;
+    --windfall: #3fc1c9;
+    --exceptional: #f5c518;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  h1, h2, h3 { font-weight: 600; }
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: var(--radius);
+    padding: 10px 20px;
+    font-size: 1rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  button:hover { transform: translateY(-1px); filter: brightness(1.1); }
+  button:active { transform: translateY(0); }
+  @media (hover: none) { button:hover { transform: none; filter: none; } }
+  @media (pointer: coarse) {
+    button { min-height: 44px; }
+    input, select { min-height: 44px; font-size: 16px; }
+  }
+  input, select {
+    background: var(--bg);
+    border: 1px solid var(--muted);
+    color: var(--text);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 30px 20px 10px;
+  }
+  .header h1 {
+    font-size: 2.2rem;
+    background: linear-gradient(135deg, var(--accent), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header .subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+
+  /* Layout */
+  .container { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  /* Setup Screen */
+  #setup-screen .setup-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 700px) { #setup-screen .setup-grid { grid-template-columns: 1fr; } }
+  .setup-field { display: flex; flex-direction: column; gap: 6px; }
+  .setup-field label { font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .die-options { display: flex; gap: 8px; flex-wrap: wrap; }
+  .die-btn {
+    background: var(--bg);
+    color: var(--muted);
+    border: 2px solid var(--muted);
+    width: 60px;
+    height: 60px;
+    border-radius: var(--radius);
+    font-size: 1.1rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .die-btn.selected { border-color: var(--accent); color: var(--accent); background: rgba(233,69,96,0.1); }
+  .feature-inputs { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .feature-input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .feature-input-row .num {
+    background: var(--accent);
+    color: white;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+  }
+  .feature-input-row input { flex: 1; }
+  .feature-input-row select { width: 130px; }
+  .btn-primary { background: var(--accent); color: white; font-size: 1.1rem; padding: 14px 32px; }
+  .btn-secondary { background: var(--surface2); color: var(--text); }
+  .btn-gold { background: var(--gold); color: #1a1a2e; }
+  .btn-green { background: var(--green); color: #1a1a2e; }
+  .btn-sm { padding: 6px 14px; font-size: 0.85rem; }
+  .btn-xs { padding: 4px 10px; font-size: 0.78rem; }
+  .scale-hint { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+  /* Game Screen */
+  #game-screen { display: none; }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .biz-name { font-size: 1.5rem; font-weight: 700; }
+  .biz-die { color: var(--accent); font-weight: 600; }
+  .stats-row {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .stat { text-align: center; }
+  .stat .label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; }
+  .stat .value { font-size: 1.3rem; font-weight: 700; color: var(--gold); }
+
+  /* Features Grid */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .feature-card {
+    background: var(--bg);
+    border-radius: var(--radius);
+    padding: 14px;
+    border: 2px solid transparent;
+    transition: border-color 0.3s;
+    position: relative;
+  }
+  .feature-card.active { border-color: var(--accent); box-shadow: 0 0 20px rgba(233,69,96,0.2); }
+  .feature-card .feat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .feature-card .feat-num {
+    background: var(--accent);
+    color: white;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.8rem;
+    margin-right: 8px;
+  }
+  .feature-card .feat-name { font-weight: 600; font-size: 1rem; }
+  .feature-card .feat-lens { font-size: 0.75rem; color: var(--muted); }
+  .quality-track {
+    display: flex;
+    gap: 4px;
+    margin: 8px 0;
+  }
+  .quality-step {
+    flex: 1;
+    height: 8px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.1);
+    transition: background 0.3s;
+  }
+  .quality-step.filled-4 { background: var(--green); }
+  .quality-step.filled-3 { background: #6ecf9a; }
+  .quality-step.filled-2 { background: var(--complication); }
+  .quality-step.filled-1 { background: var(--crisis); }
+  .quality-label { font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; }
+  .upgrade-badge {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-weight: 600;
+    display: inline-block;
+    margin-top: 4px;
+  }
+  .upgrade-0 { display: none; }
+  .upgrade-1 { background: rgba(78,204,163,0.2); color: var(--green); }
+  .upgrade-2 { background: rgba(63,193,201,0.2); color: var(--windfall); }
+  .upgrade-3 { background: rgba(245,197,24,0.2); color: var(--gold); }
+  .feature-actions { display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap; }
+
+  /* Shift Panel */
+  .shift-panel { margin-top: 16px; }
+  .shift-controls {
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+  }
+  .presence-toggle {
+    display: flex; gap: 0; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--muted);
+  }
+  .presence-toggle button {
+    border-radius: 0;
+    padding: 8px 16px;
+    background: var(--bg);
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+  .presence-toggle button.active { background: var(--surface2); color: var(--text); }
+
+  /* Dice Animation */
+  .dice-area {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 24px;
+    margin-top: 16px;
+  }
+  .dice-area.visible { display: flex; }
+  .dice-row { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+  .die-display {
+    width: 80px; height: 80px;
+    background: var(--surface2);
+    border-radius: 12px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-size: 2rem; font-weight: 700;
+    border: 2px solid var(--muted);
+    transition: all 0.3s;
+    position: relative;
+  }
+  .die-display .die-label {
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    position: absolute;
+    top: 4px;
+  }
+  .die-display.rolling { animation: shake 0.1s infinite; }
+  @keyframes shake {
+    0% { transform: rotate(0deg); }
+    25% { transform: rotate(-5deg); }
+    75% { transform: rotate(5deg); }
+    100% { transform: rotate(0deg); }
+  }
+  .die-display.landed { border-color: var(--accent); }
+
+  /* Results */
+  .result-card {
+    background: var(--bg);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-top: 12px;
+    border-left: 4px solid var(--muted);
+  }
+  .result-card.crisis { border-left-color: var(--crisis); }
+  .result-card.setback { border-left-color: var(--setback); }
+  .result-card.complication { border-left-color: var(--complication); }
+  .result-card.routine { border-left-color: var(--routine); }
+  .result-card.brightspot { border-left-color: var(--brightspot); }
+  .result-card.windfall { border-left-color: var(--windfall); }
+  .result-card.exceptional { border-left-color: var(--exceptional); }
+  .event-band {
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .event-band.crisis { color: var(--crisis); }
+  .event-band.setback { color: var(--setback); }
+  .event-band.complication { color: var(--complication); }
+  .event-band.routine { color: var(--routine); }
+  .event-band.brightspot { color: var(--brightspot); }
+  .event-band.windfall { color: var(--windfall); }
+  .event-band.exceptional { color: var(--exceptional); }
+  .meaning-prompt { font-size: 1.05rem; margin: 8px 0; font-style: italic; color: var(--text); }
+  .lens-hint { font-size: 0.85rem; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+  .action-buttons { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+  /* Shift Log */
+  .log-entries { max-height: 400px; overflow-y: auto; }
+  .log-entry {
+    padding: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 0.9rem;
+  }
+  .log-entry:last-child { border-bottom: none; }
+  .log-shift-num { color: var(--accent); font-weight: 600; }
+  .log-feature { color: var(--gold); }
+  .log-event { font-weight: 600; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 24px;
+    max-width: 500px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+  }
+  .modal h3 { margin-bottom: 12px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+
+  /* Upgrade costs display */
+  .upgrade-info {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .upgrade-cost { color: var(--gold); font-weight: 600; }
+
+  /* Setback indicator */
+  .setback-warning {
+    background: rgba(224,124,36,0.15);
+    border: 1px solid var(--setback);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    color: var(--setback);
+    margin-top: 4px;
+    font-weight: 600;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Responsive — Tablet */
+  @media (max-width: 768px) {
+    .container { padding: 12px; }
+    .card { padding: 14px; }
+    .top-bar { flex-direction: column; align-items: stretch; gap: 8px; }
+    .stats-row { justify-content: space-around; gap: 12px; }
+    .save-bar { justify-content: center; }
+    .features-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .dice-row { gap: 12px; }
+    .die-display { width: 70px; height: 70px; font-size: 1.6rem; }
+  }
+
+  /* Responsive — Phone */
+  @media (max-width: 500px) {
+    .header { padding: 16px 12px 6px; }
+    .header h1 { font-size: 1.5rem; }
+    .header .subtitle { font-size: 0.8rem; }
+    .container { padding: 8px; }
+    .card { padding: 12px; margin-bottom: 10px; border-radius: 8px; }
+
+    /* Setup */
+    .die-btn { width: 50px; height: 50px; font-size: 0.95rem; }
+    .feature-input-row { flex-wrap: wrap; }
+    .feature-input-row input { min-width: 0; }
+    .feature-input-row select { width: 100%; }
+    .btn-primary { width: 100%; padding: 14px; font-size: 1rem; }
+    .btn-secondary { font-size: 0.85rem; }
+    #setup-screen .setup-grid { grid-template-columns: 1fr; }
+
+    /* Top bar */
+    .biz-name { font-size: 1.15rem; text-align: center; }
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 100%;
+    }
+    .stat {
+      background: var(--bg);
+      border-radius: 8px;
+      padding: 8px 4px;
+    }
+    .stat .value { font-size: 1.1rem; }
+    .stat .label { font-size: 0.7rem; }
+    .save-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      width: 100%;
+    }
+    .save-bar button { width: 100%; text-align: center; }
+
+    /* Features */
+    .features-grid { grid-template-columns: 1fr; gap: 8px; }
+    .feature-card { padding: 12px; }
+    .feature-card .feat-header { flex-direction: column; align-items: flex-start; gap: 2px; }
+    .feature-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .feature-actions button, .feature-actions span {
+      text-align: center;
+      padding: 8px 6px;
+      font-size: 0.8rem;
+    }
+
+    /* Shift panel */
+    .shift-panel h3 { font-size: 1rem; }
+    .presence-toggle { width: 100%; }
+    .presence-toggle button { flex: 1; padding: 10px 8px; font-size: 0.78rem; }
+    .shift-controls { flex-direction: column; align-items: stretch; }
+    #btn-roll { width: 100%; padding: 16px; font-size: 1.1rem; }
+    #presence-note { text-align: center; font-size: 0.8rem; }
+
+    /* Dice */
+    .dice-area { padding: 12px 0; gap: 10px; }
+    .dice-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      width: 100%;
+    }
+    .die-display {
+      width: 100%;
+      height: 72px;
+      font-size: 1.8rem;
+      border-radius: 10px;
+    }
+    .die-display .die-label { font-size: 0.6rem; }
+
+    /* Results */
+    .result-card { padding: 12px; }
+    .event-band { font-size: 0.95rem; }
+    .meaning-prompt { font-size: 0.95rem; }
+    .lens-hint { font-size: 0.8rem; }
+    .action-buttons { flex-direction: column; }
+    .action-buttons button { width: 100%; padding: 12px; }
+
+    /* Log */
+    .log-entry {
+      font-size: 0.8rem;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .modal { padding: 16px; width: 95%; }
+
+    /* Toast */
+    .toast {
+      left: 8px; right: 8px;
+      transform: translateX(0) translateY(100px);
+      text-align: center;
+      font-size: 0.9rem;
+    }
+    .toast.show { transform: translateX(0) translateY(0); }
+  }
+
+  /* Save/Load bar */
+  .save-bar {
+    display: flex; gap: 8px; align-items: center;
+  }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--green);
+    color: #1a1a2e;
+    padding: 10px 24px;
+    border-radius: var(--radius);
+    font-weight: 600;
+    transition: transform 0.3s;
+    z-index: 200;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Open for Business</h1>
+  <div class="subtitle">A System-Agnostic Business Simulation Framework for TTRPGs</div>
+</div>
+
+<div class="container">
+
+  <!-- SETUP SCREEN -->
+  <div id="setup-screen">
+    <div class="card">
+      <h2>Create Your Business</h2>
+      <div class="setup-grid" style="margin-top:16px;">
+        <div class="setup-field">
+          <label>Business Name</label>
+          <input type="text" id="biz-name" placeholder="The Lucky Ladle" />
+        </div>
+        <div class="setup-field">
+          <label>Base Profit (P) per feature per shift</label>
+          <input type="text" id="biz-profit" placeholder="1 copper" />
+        </div>
+      </div>
+
+      <div class="setup-field" style="margin-top:16px;">
+        <label>Business Die</label>
+        <div class="die-options" id="die-options"></div>
+      </div>
+
+      <div class="setup-field" style="margin-top:16px;">
+        <label>Shift Length Description</label>
+        <input type="text" id="shift-length" placeholder="e.g. One business day, One week, A season" style="max-width:400px;" />
+      </div>
+
+      <div id="features-setup" class="feature-inputs" style="margin-top:16px;"></div>
+
+      <div style="margin-top:20px; display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+        <button class="btn-primary" onclick="startGame()">Open for Business</button>
+        <button class="btn-secondary" onclick="loadGame()">Load Saved Business</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Die Scale Reference</h3>
+      <div style="font-size:0.85rem; color:var(--muted); line-height:1.8;">
+        <strong>d4</strong> — Micro / Solo (food cart, market stall, repair bay)<br>
+        <strong>d6</strong> — Small (tavern, coffee shop, spice merchant)<br>
+        <strong>d8</strong> — Medium (inn & stable, freight hauler, boutique hotel)<br>
+        <strong>d10</strong> — Large (guild hall, department store, luxury liner)<br>
+        <strong>d12</strong> — Enterprise (trade company, noble estate, arcology district)<br>
+        <strong>d20</strong> — Megastructure (mall, amusement park, space station)
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="game-screen">
+    <div class="top-bar">
+      <div>
+        <span class="biz-name" id="game-biz-name"></span>
+        <span class="biz-die" id="game-biz-die"></span>
+      </div>
+      <div class="stats-row">
+        <div class="stat">
+          <div class="label">Shift</div>
+          <div class="value" id="stat-shift">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Profit/Shift</div>
+          <div class="value" id="stat-profit">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Treasury</div>
+          <div class="value" id="stat-treasury">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">P =</div>
+          <div class="value" id="stat-p">1</div>
+        </div>
+      </div>
+      <div class="save-bar">
+        <button class="btn-secondary btn-sm" onclick="saveGame()">Save</button>
+        <button class="btn-secondary btn-sm" onclick="showLog()">Log</button>
+        <button class="btn-secondary btn-sm" onclick="resetGame()">New</button>
+      </div>
+    </div>
+
+    <!-- Features -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3>Features</h3>
+        <span style="font-size:0.8rem;color:var(--muted);" id="shift-length-display"></span>
+      </div>
+      <div class="features-grid" id="features-grid"></div>
+    </div>
+
+    <!-- Shift Controls -->
+    <div class="card shift-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <h3>Run a Shift</h3>
+        <div class="presence-toggle">
+          <button id="btn-working" class="active" onclick="setPresence(true)">Working the Shift</button>
+          <button id="btn-absentee" onclick="setPresence(false)">Absentee Owner</button>
+        </div>
+      </div>
+      <div class="shift-controls" style="margin-top:12px;">
+        <button class="btn-primary" id="btn-roll" onclick="runShift()">Roll the Dice</button>
+        <span style="font-size:0.85rem; color:var(--muted);" id="presence-note">You're on the floor. You can respond to events directly.</span>
+      </div>
+
+      <div class="dice-area" id="dice-area">
+        <div class="dice-row">
+          <div class="die-display" id="die-feature">
+            <span class="die-label">Feature</span>
+            <span class="die-value">?</span>
+          </div>
+          <div class="die-display" id="die-event">
+            <span class="die-label">Event</span>
+            <span class="die-value">?</span>
+          </div>
+          <div class="die-display" id="die-verb">
+            <span class="die-label">Verb</span>
+            <span class="die-value">?</span>
+          </div>
+          <div class="die-display" id="die-subject">
+            <span class="die-label">Subject</span>
+            <span class="die-value">?</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="shift-result" class="hidden"></div>
+    </div>
+
+    <!-- Log Modal -->
+    <div class="modal-overlay" id="log-modal">
+      <div class="modal">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3>Shift Log</h3>
+          <button class="btn-secondary btn-sm" onclick="closeLog()">Close</button>
+        </div>
+        <div class="log-entries" id="log-entries"></div>
+      </div>
+    </div>
+
+    <!-- Upgrade Modal -->
+    <div class="modal-overlay" id="upgrade-modal">
+      <div class="modal">
+        <h3>Upgrade Feature</h3>
+        <div id="upgrade-content"></div>
+        <div class="modal-actions">
+          <button class="btn-secondary btn-sm" onclick="closeUpgrade()">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ DATA ============
+const VERBS = [
+  '', 'Arrives / Appears', 'Leaves / Disappears', 'Breaks / Fails', 'Demands / Insists',
+  'Complains / Disputes', 'Praises / Recommends', 'Discovers / Reveals', 'Delays / Slows',
+  'Rushes / Accelerates', 'Steals / Takes', 'Offers / Proposes', 'Refuses / Resists',
+  'Inspects / Investigates', 'Helps / Assists', 'Disrupts / Interferes', 'Returns / Comes Back',
+  'Requests / Asks For', 'Wastes / Misuses', 'Surprises / Shocks', 'Exceeds / Outperforms'
+];
+
+const SUBJECTS = [
+  '', 'A regular customer', 'A first-time customer', 'A supplier or vendor', 'A competitor',
+  'An inspector or official', 'A piece of equipment', 'The inventory or stock', 'A staff member',
+  'The physical space itself', 'Money or payment', 'A delivery', 'A neighbor or nearby business',
+  'The weather or environment', 'A child or young person', 'An elderly or vulnerable person',
+  'A group or crowd', 'Something unexpected or unknown', 'A record or piece of paperwork',
+  'A reputation or rumor', 'An opportunity'
+];
+
+const EVENT_BANDS = {
+  1:  { name: 'Crisis', cls: 'crisis', desc: 'Something goes genuinely wrong. Loss of product, property, money, or reputation. Quality drops one step. If already Degraded, a permanent consequence may follow.' },
+  2:  { name: 'Setback', cls: 'setback', desc: 'A problem that doesn\'t hurt yet, but will if ignored. If not addressed by next shift, quality drops one step.' },
+  3:  { name: 'Complication', cls: 'complication', desc: 'Things happened, but messily. No quality change, but carry a problem forward.' },
+  4:  { name: 'Complication', cls: 'complication', desc: 'Things happened, but messily. No quality change, but carry a problem forward.' },
+  5:  { name: 'Routine', cls: 'routine', desc: 'An ordinary shift. Something happened \u2014 it\'s just not dramatic.' },
+  6:  { name: 'Routine', cls: 'routine', desc: 'An ordinary shift. Something happened \u2014 it\'s just not dramatic.' },
+  7:  { name: 'Bright Spot', cls: 'brightspot', desc: 'Something went better than expected. You may improve quality one step, or bank a resource/favor instead.' },
+  8:  { name: 'Bright Spot', cls: 'brightspot', desc: 'Something went better than expected. You may improve quality one step, or bank a resource/favor instead.' },
+  9:  { name: 'Windfall', cls: 'windfall', desc: 'A genuinely strong shift. Quality improves one step automatically.' },
+  10: { name: 'Exceptional', cls: 'exceptional', desc: 'The feature fired on all cylinders. Quality improves, plus a secondary benefit \u2014 extra revenue, new contact, reputation bump, or story seed.' },
+};
+
+const QUALITY_NAMES = ['', 'Degraded', 'Strained', 'Stable', 'Thriving'];
+const UPGRADE_NAMES = ['None', 'Established', 'Renowned', 'Legendary'];
+const UPGRADE_COSTS = [0, 10, 25, 50]; // multiplied by P
+const LENSES = ['Product', 'Service', 'Attraction / Space', 'Operational', 'Personnel'];
+
+const LENS_HINTS = {
+  'Product': 'Read through quality, supply, preparation, and consistency. A supplier who refuses might mean a key ingredient is out. Equipment that breaks might mean you can\'t make it today.',
+  'Service': 'Read through execution, time, skill, and the experience of receiving the service. A staff member who delays means appointments are stacking up. A competitor who inspects is scoping your method.',
+  'Attraction / Space': 'Read through availability, condition, capacity, and atmosphere. Equipment that breaks might close the space. A group that arrives might be a surge overwhelming capacity.',
+  'Operational': 'Read through function, reliability, and downstream impact. When operational features degrade, others feel it. Money that wastes is unexpected cost hitting the ledger.',
+  'Personnel': 'Read through capacity, morale, skill, and reliability. This person\'s quality track is their current ability to perform. Recovery is fictional first: rest, new tools, mentorship.'
+};
+
+const DIE_SIZES = [4, 6, 8, 10, 12, 20];
+
+// ============ STATE ============
+let game = null;
+let isPresent = true;
+let shiftInProgress = false;
+
+// ============ SETUP ============
+function initSetup() {
+  const opts = document.getElementById('die-options');
+  opts.innerHTML = '';
+  DIE_SIZES.forEach(d => {
+    const btn = document.createElement('button');
+    btn.className = 'die-btn';
+    btn.textContent = 'd' + d;
+    btn.onclick = () => selectDie(d);
+    opts.appendChild(btn);
+  });
+}
+
+let selectedDie = null;
+function selectDie(d) {
+  selectedDie = d;
+  document.querySelectorAll('.die-btn').forEach(b => b.classList.toggle('selected', b.textContent === 'd' + d));
+  renderFeatureInputs(d);
+}
+
+function renderFeatureInputs(n) {
+  const container = document.getElementById('features-setup');
+  container.innerHTML = '<label style="font-size:0.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.5px;">Define Your Features</label>';
+  for (let i = 1; i <= n; i++) {
+    const row = document.createElement('div');
+    row.className = 'feature-input-row';
+    row.innerHTML = `
+      <span class="num">${i}</span>
+      <input type="text" id="feat-name-${i}" placeholder="Feature ${i} name" />
+      <select id="feat-lens-${i}">
+        ${LENSES.map(l => `<option value="${l}">${l}</option>`).join('')}
+      </select>
+    `;
+    container.appendChild(row);
+  }
+  container.innerHTML += '<div class="scale-hint">Use the brochure test: if it would appear on a flyer or menu, it\'s a feature. Features can be products, services, spaces, or people.</div>';
+}
+
+function startGame() {
+  if (!selectedDie) { toast('Choose a Business Die first'); return; }
+  const name = document.getElementById('biz-name').value.trim() || 'My Business';
+  const profitStr = document.getElementById('biz-profit').value.trim() || '1';
+  const shiftLen = document.getElementById('shift-length').value.trim() || 'One shift';
+
+  // Parse numeric P
+  const pMatch = profitStr.match(/(\d+)/);
+  const pNum = pMatch ? parseInt(pMatch[1]) : 1;
+  const pUnit = profitStr.replace(/\d+/g, '').trim() || 'gp';
+
+  const features = [];
+  for (let i = 1; i <= selectedDie; i++) {
+    const fname = document.getElementById(`feat-name-${i}`).value.trim() || `Feature ${i}`;
+    const flens = document.getElementById(`feat-lens-${i}`).value;
+    features.push({ name: fname, lens: flens, quality: 2, upgrade: 0, setback: false });
+  }
+
+  game = {
+    name, die: selectedDie, pNum, pUnit, shiftLen, features,
+    shift: 0, treasury: 0, log: []
+  };
+
+  showGameScreen();
+}
+
+// ============ GAME SCREEN ============
+function showGameScreen() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('game-screen').style.display = 'block';
+  render();
+}
+
+function render() {
+  if (!game) return;
+  document.getElementById('game-biz-name').textContent = game.name;
+  document.getElementById('game-biz-die').textContent = ` (d${game.die})`;
+  document.getElementById('stat-shift').textContent = game.shift;
+  document.getElementById('stat-p').textContent = game.pNum + ' ' + game.pUnit;
+  document.getElementById('stat-treasury').textContent = game.treasury + ' ' + game.pUnit;
+  document.getElementById('shift-length-display').textContent = game.shiftLen;
+
+  // Profit per shift
+  let totalProfit = 0;
+  game.features.forEach(f => { totalProfit += game.pNum * f.quality; });
+  document.getElementById('stat-profit').textContent = totalProfit + ' ' + game.pUnit;
+
+  // Features grid
+  const grid = document.getElementById('features-grid');
+  grid.innerHTML = '';
+  game.features.forEach((f, idx) => {
+    const card = document.createElement('div');
+    card.className = 'feature-card';
+    card.id = 'feature-card-' + idx;
+
+    const upgradeCls = 'upgrade-' + f.upgrade;
+    const nextUpgrade = f.upgrade < 3 ? f.upgrade + 1 : null;
+    const nextCost = nextUpgrade ? UPGRADE_COSTS[nextUpgrade] * game.pNum : null;
+
+    let setbackHtml = '';
+    if (f.setback) {
+      setbackHtml = '<div class="setback-warning">SETBACK: Address before next shift or quality drops!</div>';
+    }
+
+    card.innerHTML = `
+      <div class="feat-header">
+        <div><span class="feat-num">${idx + 1}</span><span class="feat-name">${f.name}</span></div>
+        <span class="feat-lens">${f.lens}</span>
+      </div>
+      <div class="quality-track">
+        ${[1,2,3,4].map(s => `<div class="quality-step ${s <= f.quality ? 'filled-' + f.quality : ''}"></div>`).join('')}
+      </div>
+      <div class="quality-label">
+        <span>${QUALITY_NAMES[f.quality]} (Q${f.quality})</span>
+        <span>${game.pNum * f.quality} ${game.pUnit}/shift</span>
+      </div>
+      <span class="upgrade-badge ${upgradeCls}">${f.upgrade > 0 ? UPGRADE_NAMES[f.upgrade] : ''}</span>
+      ${setbackHtml}
+      <div class="feature-actions">
+        <button class="btn-secondary btn-xs" onclick="adjustQuality(${idx}, 1)" title="Raise quality">Q +</button>
+        <button class="btn-secondary btn-xs" onclick="adjustQuality(${idx}, -1)" title="Lower quality">Q -</button>
+        ${nextUpgrade ? `<button class="btn-gold btn-xs" onclick="showUpgradeModal(${idx})" title="Upgrade to ${UPGRADE_NAMES[nextUpgrade]}">Upgrade (${nextCost} ${game.pUnit})</button>` : '<span class="upgrade-badge upgrade-3">MAX</span>'}
+        ${f.setback ? `<button class="btn-green btn-xs" onclick="resolveSetback(${idx})">Resolve Setback</button>` : ''}
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function adjustQuality(idx, delta) {
+  const f = game.features[idx];
+  const newQ = f.quality + delta;
+  if (newQ < 1 || newQ > 4) return;
+  f.quality = newQ;
+  render();
+}
+
+function resolveSetback(idx) {
+  game.features[idx].setback = false;
+  toast('Setback resolved!');
+  render();
+}
+
+function setPresence(present) {
+  isPresent = present;
+  document.getElementById('btn-working').classList.toggle('active', present);
+  document.getElementById('btn-absentee').classList.toggle('active', !present);
+  document.getElementById('presence-note').textContent = present
+    ? "You're on the floor. You can respond to events directly."
+    : "You'll get a report. No intervention in the moment.";
+}
+
+// ============ SHIFT EXECUTION ============
+function roll(sides) { return Math.floor(Math.random() * sides) + 1; }
+
+async function runShift() {
+  if (shiftInProgress) return;
+  shiftInProgress = true;
+
+  // Check for unresolved setbacks first
+  game.features.forEach(f => {
+    if (f.setback) {
+      f.quality = Math.max(1, f.quality - 1);
+      f.setback = false;
+    }
+  });
+
+  game.shift++;
+
+  const diceArea = document.getElementById('dice-area');
+  diceArea.classList.add('visible');
+  document.getElementById('shift-result').classList.add('hidden');
+
+  const dies = ['die-feature', 'die-event', 'die-verb', 'die-subject'];
+  dies.forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('landed');
+    el.querySelector('.die-value').textContent = '?';
+  });
+
+  // Roll feature die
+  const featureRoll = roll(game.die);
+  await animateDie('die-feature', game.die, featureRoll);
+
+  // Roll event die (with advantage/disadvantage)
+  const feature = game.features[featureRoll - 1];
+  let eventRoll;
+  if (feature.quality === 4) {
+    const r1 = roll(10), r2 = roll(10);
+    eventRoll = Math.max(r1, r2);
+  } else if (feature.quality === 1) {
+    const r1 = roll(10), r2 = roll(10);
+    eventRoll = Math.min(r1, r2);
+  } else {
+    eventRoll = roll(10);
+  }
+
+  // Apply upgrade effects to determine effective event
+  let effectiveEvent = eventRoll;
+  let upgradeNote = '';
+  if (feature.upgrade >= 1 && (eventRoll === 5 || eventRoll === 6)) {
+    upgradeNote = ' (Established: Routine becomes Bright Spot choice)';
+  }
+  if (feature.upgrade >= 2 && (eventRoll === 7 || eventRoll === 8)) {
+    upgradeNote = ' (Renowned: Bright Spot auto-improves quality)';
+  }
+  if (feature.upgrade >= 3 && eventRoll === 9) {
+    upgradeNote = ' (Legendary: Windfall also grants Exceptional bonus)';
+  }
+
+  await animateDie('die-event', 10, eventRoll);
+
+  // Roll meaning tables
+  const verbRoll = roll(20);
+  await animateDie('die-verb', 20, verbRoll);
+
+  const subjectRoll = roll(20);
+  await animateDie('die-subject', 20, subjectRoll);
+
+  // Determine results
+  const band = EVENT_BANDS[eventRoll];
+  const verb = VERBS[verbRoll];
+  const subject = SUBJECTS[subjectRoll];
+
+  // Apply automatic effects
+  let autoEffect = '';
+  if (eventRoll === 1) {
+    feature.quality = Math.max(1, feature.quality - 1);
+    autoEffect = 'Quality dropped one step automatically.';
+  } else if (eventRoll === 2) {
+    feature.setback = true;
+    autoEffect = 'Setback ticking! Address before next shift or quality drops.';
+  } else if (eventRoll === 9) {
+    feature.quality = Math.min(4, feature.quality + 1);
+    autoEffect = 'Quality improved one step automatically.';
+  } else if (eventRoll === 10) {
+    feature.quality = Math.min(4, feature.quality + 1);
+    autoEffect = 'Quality improved one step, plus a secondary benefit!';
+  }
+
+  // Upgrade effects on routine
+  if (feature.upgrade >= 1 && (eventRoll === 5 || eventRoll === 6)) {
+    autoEffect = 'Established upgrade: you may improve quality one step or bank a resource.';
+  }
+  if (feature.upgrade >= 2 && (eventRoll === 7 || eventRoll === 8)) {
+    feature.quality = Math.min(4, feature.quality + 1);
+    autoEffect = 'Renowned upgrade: quality auto-improved one step.';
+  }
+  if (feature.upgrade >= 3 && eventRoll === 9) {
+    autoEffect += ' Legendary upgrade: also gain a secondary benefit (story seed, contact, reputation).';
+  }
+
+  // Calculate profit
+  let totalProfit = 0;
+  game.features.forEach(f => { totalProfit += game.pNum * f.quality; });
+  game.treasury += totalProfit;
+
+  // Build result HTML
+  const presenceText = isPresent
+    ? "You're on the floor \u2014 you can respond directly."
+    : "You receive this as a report. You can respond before next shift, but not in the moment.";
+
+  const lensHint = LENS_HINTS[feature.lens] || '';
+  const advDisNote = feature.quality === 4 ? ' (rolled with Advantage)' : feature.quality === 1 ? ' (rolled with Disadvantage)' : '';
+
+  const resultHtml = `
+    <div class="result-card ${band.cls}">
+      <div class="event-band ${band.cls}">${band.name}${advDisNote}${upgradeNote}</div>
+      <div style="margin:8px 0;font-size:0.9rem;color:var(--muted);">
+        Feature: <strong style="color:var(--gold);">${feature.name}</strong> (${feature.lens})
+      </div>
+      <div class="meaning-prompt">"${verb} \u2014 ${subject}"</div>
+      <div style="font-size:0.9rem;">${band.desc}</div>
+      ${autoEffect ? `<div style="margin-top:8px;font-weight:600;color:var(--gold);">${autoEffect}</div>` : ''}
+      <div class="lens-hint"><strong>${feature.lens} Lens:</strong> ${lensHint}</div>
+      <div style="margin-top:8px;font-size:0.85rem;color:var(--muted);font-style:italic;">${presenceText}</div>
+      <div style="margin-top:8px;font-size:0.9rem;">Shift profit: <strong style="color:var(--gold);">${totalProfit} ${game.pUnit}</strong></div>
+      ${(eventRoll === 7 || eventRoll === 8) && feature.upgrade < 2 ? `
+        <div class="action-buttons">
+          <button class="btn-green btn-sm" onclick="applyBrightSpot(${featureRoll - 1}, true)">Improve Quality +1</button>
+          <button class="btn-secondary btn-sm" onclick="applyBrightSpot(${featureRoll - 1}, false)">Bank Resource Instead</button>
+        </div>
+      ` : ''}
+      ${(eventRoll === 5 || eventRoll === 6) && feature.upgrade >= 1 ? `
+        <div class="action-buttons">
+          <button class="btn-green btn-sm" onclick="applyBrightSpot(${featureRoll - 1}, true)">Improve Quality +1</button>
+          <button class="btn-secondary btn-sm" onclick="applyBrightSpot(${featureRoll - 1}, false)">Bank Resource Instead</button>
+        </div>
+      ` : ''}
+    </div>
+  `;
+
+  document.getElementById('shift-result').innerHTML = resultHtml;
+  document.getElementById('shift-result').classList.remove('hidden');
+
+  // Highlight active feature
+  document.querySelectorAll('.feature-card').forEach(c => c.classList.remove('active'));
+  const activeCard = document.getElementById('feature-card-' + (featureRoll - 1));
+  if (activeCard) activeCard.classList.add('active');
+
+  // Log
+  game.log.unshift({
+    shift: game.shift,
+    feature: feature.name,
+    event: band.name,
+    eventRoll,
+    verb, subject,
+    profit: totalProfit,
+    present: isPresent
+  });
+
+  render();
+  shiftInProgress = false;
+}
+
+function applyBrightSpot(idx, improveQuality) {
+  if (improveQuality) {
+    game.features[idx].quality = Math.min(4, game.features[idx].quality + 1);
+    toast('Quality improved!');
+  } else {
+    toast('Resource banked!');
+  }
+  render();
+}
+
+async function animateDie(elementId, sides, result) {
+  const el = document.getElementById(elementId);
+  const valueEl = el.querySelector('.die-value');
+  el.classList.add('rolling');
+
+  return new Promise(resolve => {
+    let ticks = 0;
+    const maxTicks = 12;
+    const interval = setInterval(() => {
+      valueEl.textContent = roll(sides);
+      ticks++;
+      if (ticks >= maxTicks) {
+        clearInterval(interval);
+        el.classList.remove('rolling');
+        el.classList.add('landed');
+        valueEl.textContent = result;
+        setTimeout(resolve, 200);
+      }
+    }, 60);
+  });
+}
+
+// ============ UPGRADES ============
+function showUpgradeModal(idx) {
+  const f = game.features[idx];
+  const nextTier = f.upgrade + 1;
+  if (nextTier > 3) return;
+  const cost = UPGRADE_COSTS[nextTier] * game.pNum;
+  const content = document.getElementById('upgrade-content');
+  content.innerHTML = `
+    <p><strong>${f.name}</strong></p>
+    <p>Upgrade to <strong>${UPGRADE_NAMES[nextTier]}</strong></p>
+    <p>Cost: <span class="upgrade-cost">${cost} ${game.pUnit}</span></p>
+    <p style="color:var(--muted);font-size:0.85rem;margin-top:8px;">
+      ${nextTier === 1 ? 'Routine results (5-6) now also offer the Bright Spot choice.' : ''}
+      ${nextTier === 2 ? 'Bright Spot results (7-8) now automatically improve quality.' : ''}
+      ${nextTier === 3 ? 'Windfall results (9) now also produce the Exceptional secondary benefit.' : ''}
+    </p>
+    <p style="margin-top:8px;">Treasury: ${game.treasury} ${game.pUnit}</p>
+    ${game.treasury >= cost
+      ? `<button class="btn-gold" style="margin-top:12px;" onclick="doUpgrade(${idx}, ${nextTier}, ${cost})">Purchase Upgrade</button>`
+      : `<p style="color:var(--crisis);margin-top:8px;">Not enough in treasury. Need ${cost - game.treasury} more ${game.pUnit}.</p>`
+    }
+  `;
+  document.getElementById('upgrade-modal').classList.add('show');
+}
+
+function doUpgrade(idx, tier, cost) {
+  game.features[idx].upgrade = tier;
+  game.treasury -= cost;
+  closeUpgrade();
+  toast(`${game.features[idx].name} upgraded to ${UPGRADE_NAMES[tier]}!`);
+  render();
+}
+
+function closeUpgrade() {
+  document.getElementById('upgrade-modal').classList.remove('show');
+}
+
+// ============ LOG ============
+function showLog() {
+  const entries = document.getElementById('log-entries');
+  if (game.log.length === 0) {
+    entries.innerHTML = '<div style="color:var(--muted);padding:12px;">No shifts recorded yet.</div>';
+  } else {
+    entries.innerHTML = game.log.map(l => `
+      <div class="log-entry">
+        <span class="log-shift-num">Shift ${l.shift}</span> |
+        <span class="log-feature">${l.feature}</span> |
+        <span class="log-event event-band ${EVENT_BANDS[l.eventRoll].cls}">${l.event}</span>
+        (${l.eventRoll}) |
+        "${l.verb} \u2014 ${l.subject}" |
+        ${l.profit} ${game.pUnit} |
+        ${l.present ? 'Present' : 'Absent'}
+      </div>
+    `).join('');
+  }
+  document.getElementById('log-modal').classList.add('show');
+}
+
+function closeLog() {
+  document.getElementById('log-modal').classList.remove('show');
+}
+
+// ============ SAVE / LOAD ============
+function saveGame() {
+  if (!game) return;
+  localStorage.setItem('ofb-save', JSON.stringify(game));
+  toast('Business saved!');
+}
+
+function loadGame() {
+  const data = localStorage.getItem('ofb-save');
+  if (!data) { toast('No saved business found'); return; }
+  game = JSON.parse(data);
+  showGameScreen();
+  toast('Business loaded!');
+}
+
+function resetGame() {
+  if (!confirm('Start a new business? Unsaved progress will be lost.')) return;
+  game = null;
+  document.getElementById('game-screen').style.display = 'none';
+  document.getElementById('setup-screen').style.display = 'block';
+  document.getElementById('shift-result').classList.add('hidden');
+  document.getElementById('dice-area').classList.remove('visible');
+}
+
+// ============ TOAST ============
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// ============ INIT ============
+initSetup();
+</script>
+</body>
+</html>
