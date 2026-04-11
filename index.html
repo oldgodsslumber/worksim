@@ -417,7 +417,9 @@
       gap: 6px;
       width: 100%;
     }
-    .save-bar button { width: 100%; text-align: center; }
+    .save-bar button, .save-bar select { width: 100%; text-align: center; }
+    .profile-slots { grid-template-columns: 1fr; }
+    .profile-slot { padding: 12px; }
 
     /* Features */
     .features-grid { grid-template-columns: 1fr; gap: 8px; }
@@ -490,6 +492,46 @@
   .save-bar {
     display: flex; gap: 8px; align-items: center;
   }
+  #slot-switcher {
+    min-width: 140px;
+  }
+
+  /* Profile Slots */
+  .profile-slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .profile-slot {
+    background: var(--bg);
+    border: 2px solid rgba(255,255,255,0.08);
+    border-radius: var(--radius);
+    padding: 14px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+  .profile-slot:hover { border-color: var(--accent); }
+  .profile-slot.active { border-color: var(--gold); background: rgba(245,197,24,0.05); }
+  .profile-slot .slot-num { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .profile-slot .slot-name { font-weight: 600; font-size: 1rem; margin: 4px 0; color: var(--text); }
+  .profile-slot .slot-info { font-size: 0.78rem; color: var(--muted); }
+  .profile-slot .slot-empty { color: var(--muted); font-style: italic; font-size: 0.9rem; padding: 8px 0; }
+  .profile-slot .slot-delete {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    font-size: 0.8rem;
+    padding: 4px 8px;
+    min-height: auto;
+    border-radius: 4px;
+  }
+  .profile-slot .slot-delete:hover { color: var(--crisis); background: rgba(233,69,96,0.15); }
   .toast {
     position: fixed;
     bottom: 20px;
@@ -544,8 +586,13 @@
 
       <div style="margin-top:20px; display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
         <button class="btn-primary" onclick="startGame()">Open for Business</button>
-        <button class="btn-secondary" onclick="loadGame()">Load Saved Business</button>
       </div>
+    </div>
+
+    <!-- Profile Slots -->
+    <div class="card">
+      <h3>Saved Businesses</h3>
+      <div class="profile-slots" id="profile-slots"></div>
     </div>
 
     <div class="card">
@@ -587,7 +634,7 @@
         </div>
       </div>
       <div class="save-bar">
-        <button class="btn-secondary btn-sm" onclick="saveGame()">Save</button>
+        <select id="slot-switcher" onchange="switchSlot(this.value)" title="Switch profile"></select>
         <button class="btn-secondary btn-sm" onclick="showLog()">Log</button>
         <button class="btn-secondary btn-sm" onclick="resetGame()">New</button>
       </div>
@@ -758,6 +805,14 @@ function renderFeatureInputs(n) {
 
 function startGame() {
   if (!selectedDie) { toast('Choose a Business Die first'); return; }
+
+  // Find a slot
+  let slot = findFirstEmptySlot();
+  if (slot === -1) {
+    toast('All 5 slots are full! Delete one first.');
+    return;
+  }
+
   const name = document.getElementById('biz-name').value.trim() || 'My Business';
   const profitStr = document.getElementById('biz-profit').value.trim() || '1';
   const shiftLen = document.getElementById('shift-length').value.trim() || 'One shift';
@@ -779,6 +834,7 @@ function startGame() {
     shift: 0, treasury: 0, log: []
   };
 
+  activeSlot = slot;
   showGameScreen();
 }
 
@@ -791,6 +847,8 @@ function showGameScreen() {
 
 function render() {
   if (!game) return;
+  autoSave();
+  renderSlotSwitcher();
   document.getElementById('game-biz-name').textContent = game.name;
   document.getElementById('game-biz-die').textContent = ` (d${game.die})`;
   document.getElementById('stat-shift').textContent = game.shift;
@@ -1125,28 +1183,114 @@ function closeLog() {
   document.getElementById('log-modal').classList.remove('show');
 }
 
-// ============ SAVE / LOAD ============
-function saveGame() {
+// ============ SAVE / LOAD (Auto-save + 5 Profile Slots) ============
+const SLOT_COUNT = 5;
+let activeSlot = parseInt(localStorage.getItem('ofb-active-slot') || '0');
+
+function slotKey(i) { return 'ofb-slot-' + i; }
+
+function autoSave() {
   if (!game) return;
-  localStorage.setItem('ofb-save', JSON.stringify(game));
-  toast('Business saved!');
+  localStorage.setItem(slotKey(activeSlot), JSON.stringify(game));
+  localStorage.setItem('ofb-active-slot', activeSlot);
 }
 
-function loadGame() {
-  const data = localStorage.getItem('ofb-save');
-  if (!data) { toast('No saved business found'); return; }
-  game = JSON.parse(data);
-  showGameScreen();
-  toast('Business loaded!');
+function loadSlot(i) {
+  const data = localStorage.getItem(slotKey(i));
+  if (!data) return null;
+  return JSON.parse(data);
+}
+
+function switchSlot(i) {
+  i = parseInt(i);
+  const data = loadSlot(i);
+  if (!data) { toast('That slot is empty'); renderSlotSwitcher(); return; }
+  activeSlot = i;
+  localStorage.setItem('ofb-active-slot', activeSlot);
+  game = data;
+  render();
+  renderSlotSwitcher();
+  toast('Switched to ' + game.name);
+}
+
+function deleteSlot(i) {
+  const data = loadSlot(i);
+  const name = data ? data.name : 'Slot ' + (i + 1);
+  if (!confirm('Delete "' + name + '"? This cannot be undone.')) return;
+  localStorage.removeItem(slotKey(i));
+  if (i === activeSlot) {
+    game = null;
+    document.getElementById('game-screen').style.display = 'none';
+    document.getElementById('setup-screen').style.display = 'block';
+    document.getElementById('shift-result').classList.add('hidden');
+    document.getElementById('dice-area').classList.remove('visible');
+    // Find next occupied slot or stay on setup
+    for (let j = 0; j < SLOT_COUNT; j++) {
+      if (loadSlot(j)) { activeSlot = j; switchSlot(j); return; }
+    }
+  }
+  renderProfileSlots();
+  toast('"' + name + '" deleted');
+}
+
+function findFirstEmptySlot() {
+  for (let i = 0; i < SLOT_COUNT; i++) {
+    if (!loadSlot(i)) return i;
+  }
+  return -1;
+}
+
+function renderProfileSlots() {
+  const container = document.getElementById('profile-slots');
+  container.innerHTML = '';
+  for (let i = 0; i < SLOT_COUNT; i++) {
+    const data = loadSlot(i);
+    const slot = document.createElement('div');
+    slot.className = 'profile-slot' + (game && i === activeSlot ? ' active' : '');
+    if (data) {
+      slot.innerHTML = `
+        <div class="slot-num">Slot ${i + 1}</div>
+        <div class="slot-name">${data.name}</div>
+        <div class="slot-info">d${data.die} &middot; Shift ${data.shift} &middot; ${data.treasury} ${data.pUnit}</div>
+        <button class="slot-delete" onclick="event.stopPropagation(); deleteSlot(${i})" title="Delete">&times;</button>
+      `;
+      slot.onclick = () => { switchSlot(i); showGameScreen(); };
+    } else {
+      slot.innerHTML = `
+        <div class="slot-num">Slot ${i + 1}</div>
+        <div class="slot-empty">Empty</div>
+      `;
+    }
+    container.appendChild(slot);
+  }
+}
+
+function renderSlotSwitcher() {
+  const sel = document.getElementById('slot-switcher');
+  sel.innerHTML = '';
+  for (let i = 0; i < SLOT_COUNT; i++) {
+    const data = loadSlot(i);
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = data ? `${i + 1}: ${data.name}` : `${i + 1}: (empty)`;
+    opt.disabled = !data;
+    if (i === activeSlot) opt.selected = true;
+    sel.appendChild(opt);
+  }
 }
 
 function resetGame() {
-  if (!confirm('Start a new business? Unsaved progress will be lost.')) return;
+  if (!confirm('Create a new business? Current business is auto-saved.')) return;
+  const emptySlot = findFirstEmptySlot();
+  if (emptySlot === -1) {
+    if (!confirm('All 5 slots are full. This will go to the setup screen — pick a slot to overwrite, or delete one first.')) return;
+  }
   game = null;
   document.getElementById('game-screen').style.display = 'none';
   document.getElementById('setup-screen').style.display = 'block';
   document.getElementById('shift-result').classList.add('hidden');
   document.getElementById('dice-area').classList.remove('visible');
+  renderProfileSlots();
 }
 
 // ============ TOAST ============
@@ -1158,7 +1302,28 @@ function toast(msg) {
 }
 
 // ============ INIT ============
+// Migrate old single-save format to slot 0
+(function migrateLegacy() {
+  const old = localStorage.getItem('ofb-save');
+  if (old && !localStorage.getItem(slotKey(0))) {
+    localStorage.setItem(slotKey(0), old);
+    localStorage.setItem('ofb-active-slot', '0');
+    activeSlot = 0;
+  }
+  if (old) localStorage.removeItem('ofb-save');
+})();
+
 initSetup();
+renderProfileSlots();
+
+// Auto-load last active slot on page open
+(function() {
+  const data = loadSlot(activeSlot);
+  if (data) {
+    game = data;
+    showGameScreen();
+  }
+})();
 </script>
 </body>
 </html>
